@@ -187,19 +187,21 @@ class UserServiceImplTest {
 
     @Test
     void deleteUser_Success() {
-        when(userRepository.existsById(1L)).thenReturn(true);
+        User existing = new User("DeletedDmitry", "deldmitry@test.com", 22);
+        existing.setId(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(existing));
 
         userService.deleteUser(1L);
 
-        verify(userRepository).deleteById(1L);
+        verify(userRepository).delete(existing);
     }
 
     @Test
     void deleteUser_NotFound_ThrowsException() {
-        when(userRepository.existsById(1L)).thenReturn(false);
+        when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(UserNotFoundException.class, () -> userService.deleteUser(1L));
 
-        verify(userRepository, never()).deleteById(any());
+        verify(userRepository, never()).delete(any());
     }
 }

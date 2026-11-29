@@ -57,8 +57,8 @@ public class UserController {
 
     @GetMapping("/search")
     public ResponseEntity<List<UserResponseDto>> findUsersByFilter(
-            @RequestParam String name,
-            @RequestParam Integer age
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Integer age
     ) {
         return ResponseEntity.ok(userService.findUsersByFilter(name, age));
     }

@@ -39,7 +39,9 @@ public class UserServiceImpl implements UserService {
         User user = userMapper.toEntity(requestDto);
         User savedUser = userRepository.save(user);
 
-        log.info("Пользователь успешно создан с id: {}", savedUser.getId());
+        log.info("User created: id={}, name='{}', email='{}', age={}",
+                savedUser.getId(), savedUser.getName(), savedUser.getEmail(), savedUser.getAge());
+
         return userMapper.toResponseDto(savedUser);
     }
 
@@ -71,8 +73,23 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public List<UserResponseDto> findUsersByFilter(String name, Integer age) {
+        boolean hasName = name != null && !name.isBlank();
+        boolean hasAge = age != null;
 
-        return userRepository.findByNameAndAge(name, age).stream()
+        if (!hasName && !hasAge) {
+            throw new IllegalArgumentException("Необходимо указать хотя бы один параметр поиска: name или age");
+        }
+
+        List<User> users;
+        if (hasName && hasAge) {
+            users = userRepository.findByNameAndAge(name, age);
+        } else if (hasName) {
+            users = userRepository.findByName(name);
+        } else {
+            users = userRepository.findByAge(age);
+        }
+
+        return users.stream()
                 .map(userMapper::toResponseDto)
                 .toList();
     }
@@ -91,19 +108,20 @@ public class UserServiceImpl implements UserService {
         userMapper.updateEntityFromDto(requestDto, existingUser);
         User updatedUser = userRepository.save(existingUser);
 
-        log.info("Пользователь с id {} успешно обновлен", updatedUser.getId());
+        log.info("User updated: id={}, name='{}', email='{}', age={}",
+                updatedUser.getId(), updatedUser.getName(), updatedUser.getEmail(), updatedUser.getAge());
+
         return userMapper.toResponseDto(updatedUser);
     }
 
     @Override
     @Transactional
     public void deleteUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("Пользователь с id " + id + " не найден"));
 
-        if (!userRepository.existsById(id)) {
-            throw new UserNotFoundException("Пользователь с id " + id + " не найден");
-        }
-
-        userRepository.deleteById(id);
-        log.info("Пользователь с id {} успешно удален", id);
+        userRepository.delete(user);
+        log.info("User deleted: id={}, name='{}', email='{}', age={}",
+                user.getId(), user.getName(), user.getEmail(), user.getAge());
     }
 }
