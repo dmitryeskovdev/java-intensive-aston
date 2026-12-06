@@ -3,6 +3,9 @@ package com.eskov.service.service;
 import com.eskov.service.dto.UserRequestDto;
 import com.eskov.service.dto.UserResponseDto;
 import com.eskov.service.entity.User;
+import com.eskov.service.dto.OperationType;
+import com.eskov.service.dto.UserEventDto;
+import com.eskov.service.kafka.UserEventProducer;
 import com.eskov.service.exception.UserAlreadyExistsException;
 import com.eskov.service.exception.UserNotFoundException;
 import com.eskov.service.mapper.UserMapper;
@@ -33,6 +36,9 @@ class UserServiceImplTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private UserEventProducer userEventProducer;
+
     @Spy
     private UserMapper userMapper = new UserMapper();
 
@@ -62,6 +68,8 @@ class UserServiceImplTest {
         assertNotNull(result);
         assertEquals(1L, result.id());
         assertEquals("Dmitry", result.name());
+
+        verify(userEventProducer).sendUserEvent(new UserEventDto("dmitry66@gmail.com", OperationType.CREATED));
     }
 
     @Test
@@ -72,6 +80,7 @@ class UserServiceImplTest {
         assertThrows(UserAlreadyExistsException.class, () -> userService.createUser(request));
 
         verify(userRepository, never()).save(any());
+        verify(userEventProducer, never()).sendUserEvent(any());
     }
 
     @Test
@@ -194,6 +203,7 @@ class UserServiceImplTest {
         userService.deleteUser(1L);
 
         verify(userRepository).delete(existing);
+        verify(userEventProducer).sendUserEvent(new UserEventDto("deldmitry@test.com", OperationType.DELETED));
     }
 
     @Test
@@ -203,5 +213,6 @@ class UserServiceImplTest {
         assertThrows(UserNotFoundException.class, () -> userService.deleteUser(1L));
 
         verify(userRepository, never()).delete(any());
+        verify(userEventProducer, never()).sendUserEvent(any());
     }
 }
