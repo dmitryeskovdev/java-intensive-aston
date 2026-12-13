@@ -1,5 +1,6 @@
 package com.eskov.service.controller;
 
+import com.eskov.service.assembler.UserModelAssembler;
 import com.eskov.service.dto.UserRequestDto;
 import com.eskov.service.dto.UserResponseDto;
 import com.eskov.service.exception.GlobalExceptionHandler;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
@@ -28,11 +30,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, UserModelAssembler.class})
 class UserControllerTest {
 
     @Autowired
@@ -55,10 +58,15 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", endsWith("/api/v1/users/1")))
                 .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.name").value("Иван"))
                 .andExpect(jsonPath("$.email").value("ivan@example.com"))
-                .andExpect(jsonPath("$.age").value(25));
+                .andExpect(jsonPath("$.age").value(25))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/users/1")))
+                .andExpect(jsonPath("$._links.all-users.href", endsWith("/api/v1/users")))
+                .andExpect(jsonPath("$._links.update.href", endsWith("/api/v1/users/1")))
+                .andExpect(jsonPath("$._links.delete.href", endsWith("/api/v1/users/1")));
     }
 
     @Test
@@ -112,7 +120,9 @@ class UserControllerTest {
         mockMvc.perform(get("/api/v1/users/{id}", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.email").value("anna@example.com"));
+                .andExpect(jsonPath("$.email").value("anna@example.com"))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/users/1")))
+                .andExpect(jsonPath("$._links.by-email.href", endsWith("/api/v1/users/by-email?email=anna%40example.com")));
     }
 
     @Test
@@ -148,9 +158,11 @@ class UserControllerTest {
 
         mockMvc.perform(get("/api/v1/users"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].name").value("Иван"))
-                .andExpect(jsonPath("$[1].name").value("Мария"));
+                .andExpect(jsonPath("$._embedded.userResponseDtoList.length()").value(2))
+                .andExpect(jsonPath("$._embedded.userResponseDtoList[0].name").value("Иван"))
+                .andExpect(jsonPath("$._embedded.userResponseDtoList[0]._links.self.href", endsWith("/api/v1/users/1")))
+                .andExpect(jsonPath("$._embedded.userResponseDtoList[1].name").value("Мария"))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/users")));
     }
 
     @Test
@@ -165,7 +177,8 @@ class UserControllerTest {
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("UpIvan"))
-                .andExpect(jsonPath("$.age").value(26));
+                .andExpect(jsonPath("$.age").value(26))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/users/1")));
     }
 
     @Test
