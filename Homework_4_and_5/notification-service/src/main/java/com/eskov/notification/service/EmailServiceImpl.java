@@ -13,6 +13,11 @@ public class EmailServiceImpl implements EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailServiceImpl.class);
 
+    private static final String SUBJECT_CREATED_TEMPLATE = "Добро пожаловать на %s";
+    private static final String SUBJECT_DELETED_TEMPLATE = "Удаление аккаунта на %s";
+    private static final String BODY_CREATED_TEMPLATE = "Здравствуйте! Ваш аккаунт на сайте %s был успешно создан.";
+    private static final String BODY_DELETED_TEXT = "Здравствуйте! Ваш аккаунт был удалён.";
+
     private final JavaMailSender mailSender;
     private final String fromAddress;
     private final String siteName;
@@ -47,15 +52,15 @@ public class EmailServiceImpl implements EmailService {
 
     private String buildSubject(OperationType operation) {
         return switch (operation) {
-            case CREATED -> "Добро пожаловать на " + siteName;
-            case DELETED -> "Удаление аккаунта на " + siteName;
+            case CREATED -> SUBJECT_CREATED_TEMPLATE.formatted(siteName);
+            case DELETED -> SUBJECT_DELETED_TEMPLATE.formatted(siteName);
         };
     }
 
     private String buildMessageText(OperationType operation) {
         return switch (operation) {
-            case CREATED -> "Здравствуйте! Ваш аккаунт на сайте " + siteName + " был успешно создан.";
-            case DELETED -> "Здравствуйте! Ваш аккаунт был удалён.";
+            case CREATED -> BODY_CREATED_TEMPLATE.formatted(siteName);
+            case DELETED -> BODY_DELETED_TEXT;
         };
     }
 }
