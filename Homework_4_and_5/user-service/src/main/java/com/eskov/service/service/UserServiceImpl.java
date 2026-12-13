@@ -1,10 +1,13 @@
 package com.eskov.service.service;
 
+import com.eskov.service.dto.OperationType;
+import com.eskov.service.dto.UserEventDto;
 import com.eskov.service.dto.UserRequestDto;
 import com.eskov.service.dto.UserResponseDto;
 import com.eskov.service.entity.User;
 import com.eskov.service.exception.UserAlreadyExistsException;
 import com.eskov.service.exception.UserNotFoundException;
+import com.eskov.service.kafka.UserEventProducer;
 import com.eskov.service.mapper.UserMapper;
 import com.eskov.service.repository.UserRepository;
 import org.slf4j.Logger;
@@ -22,10 +25,14 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final UserEventProducer userEventProducer;
 
-    public UserServiceImpl(UserRepository userRepository, UserMapper userMapper) {
+    public UserServiceImpl(UserRepository userRepository,
+                           UserMapper userMapper,
+                           UserEventProducer userEventProducer) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
+        this.userEventProducer = userEventProducer;
     }
 
     @Override
@@ -41,6 +48,8 @@ public class UserServiceImpl implements UserService {
 
         log.info("User created: id={}, name='{}', email='{}', age={}",
                 savedUser.getId(), savedUser.getName(), savedUser.getEmail(), savedUser.getAge());
+
+        userEventProducer.sendUserEvent(new UserEventDto(savedUser.getEmail(), OperationType.CREATED));
 
         return userMapper.toResponseDto(savedUser);
     }
@@ -120,8 +129,12 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException("Пользователь с id " + id + " не найден"));
 
+        String userEmail = user.getEmail();
         userRepository.delete(user);
+
         log.info("User deleted: id={}, name='{}', email='{}', age={}",
                 user.getId(), user.getName(), user.getEmail(), user.getAge());
+
+        userEventProducer.sendUserEvent(new UserEventDto(userEmail, OperationType.DELETED));
     }
 }

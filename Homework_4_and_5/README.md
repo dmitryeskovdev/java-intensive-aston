@@ -58,3 +58,55 @@
 
 ## Проверка тестов:
 ![Проверка тестов](screenshots/TESTS.png)
+
+---
+<br>
+<br>
+<br>
+
+# Домашнее задание №5
+
+## Реализация микросервиса Notification-Service
+
+## Стек технологий
+* **Java 21**
+* **Spring Boot 3.5**
+* **Apache Kafka**
+* **MailHog** (локальный SMTP-сервер и Web UI для тестирования почты)
+* **Docker Compose**
+* **JUnit 5**, **Mockito**, **EmbeddedKafka**, **GreenMail**, **Awaitility**
+
+
+## REST API (`notification-service`)
+
+Базовый URL: `http://localhost:8081/api/v1/notifications`
+
+### Сводная таблица эндпоинтов
+
+| HTTP Метод | URL | Описание | Успешный статус | Возможные ошибки |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/notifications` | Отправить email-уведомление напрямую (`CREATED` / `DELETED`) | `200 OK` | `400 Bad Request` |
+
+
+## Результат работы:
+
+### 1. Запуск сервисов
+![Запуск сервисов](screenshots/RUN_SERVICES.png)
+
+### 2. Создание пользователя через `user-service`
+![Создание пользователя](screenshots/CREATE_DELETE_USERS.png)
+
+### 3. Удаление пользователя через `user-service`
+![Удаление пользователя](screenshots/CREATE_DELETE_USERS_X.png)
+
+### 4. Получение email-уведомлений в MailHog UI (`http://localhost:8025`)
+![Получение email-уведомлений в MailHog UI](screenshots/MAILHOG_UI.png)
+![Получение email-уведомлений в MailHog UI](screenshots/MAILHOG_UI_OPEN_CREATED.png)
+![Получение email-уведомлений в MailHog UI](screenshots/MAILHOG_UI_OPEN_DELETED.png)
+
+
+## Проверка логов (`logs/notification.log`):
+![Проверка логов notification-service](screenshots/NOTIFICATIONS_LOGS.png)
+
+## Проверка тестов:
+![Проверка тестов](screenshots/NOTIFICATIONS_TESTS.png)
