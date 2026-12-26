@@ -1,4 +1,12 @@
 spring:
+  config:
+    import: ""
+    cloud:
+      config:
+        enabled: false
+      discovery:
+        enabled: false
+
   mail:
     host: localhost
     port: 3025
